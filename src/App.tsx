@@ -1,3 +1,4 @@
+import { evidenceAnswer } from './lib/evidence-answer'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Clock3, Compass, KeyRound, LogOut, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
@@ -210,6 +211,7 @@ function App() {
       ? forecastExperience
       : experienceModes.find((mode) => mode.id === experienceMode) ?? experienceModes[1]
   const latestObjective = world?.objectives.at(-1) ?? null
+  const answer = useMemo(() => world && latestObjective ? evidenceAnswer(world, latestObjective.statement) : null, [world, latestObjective])
   const canContinueObjective = Boolean(latestObjective && !['realized', 'superseded'].includes(latestObjective.status || ''))
   const verifiedEvidenceCount = world?.verifications.reduce((sum, verification) => sum + (verification.evidence?.length ?? 0), 0) ?? 0
   const activeForecast = forecast && world && forecast.project_id === world.project.id ? forecast : null
@@ -1027,13 +1029,13 @@ function App() {
             <h1>
               {activeForecast
                 ? `${Math.round(activeForecast.current_probability * 100)}% — ${activeForecast.question}`
-                : world.project.current_reality || world.project.name || 'Perception has a working view.'}
+                : answer?.headline || world.project.current_reality || world.project.name || 'Perception has a working view.'}
             </h1>
             <p className="result-summary">
               {activeForecast
                 ? `This is the current calibrated estimate, not a guarantee. Perception will only move it when new evidence justifies a revision.`
-                : latestObjective
-                  ? `Perception understands the goal: ${latestObjective.statement}. ${world.project.current_reality || 'The route is active and will advance only when effects are verified.'}`
+                : answer
+                  ? answer.detail
                   : 'Perception has restored your durable Project World.'}
             </p>
             <div className="result-actions">
