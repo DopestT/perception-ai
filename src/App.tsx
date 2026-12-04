@@ -10,6 +10,9 @@ import { ZCompanion } from './ZCompanion'
 import { PerceptionVision } from './PerceptionVision'
 import { EvidenceRelationshipPanel } from './EvidenceRelationshipPanel'
 import './auth-refinement.css'
+import { WebSearchResults } from './WebSearchResults'
+import { fetchGuestWebResults } from './lib/guest-web-search-client'
+import type { WebSearchPage } from './lib/web-search-contract'
 import { resolveForecastInput, resolveFrontDoorInput } from './lib/front-door-intake'
 import { validateEmailPassword } from './lib/auth-input'
 import {
@@ -158,13 +161,17 @@ function App() {
   const [world, setWorld] = useState<ProjectWorld | null>(null)
   const [ledgers, setLedgers] = useState<ProjectLedgers | null>(null)
   const [runtimeResult, setRuntimeResult] = useState<ObjectiveRuntimeResult | null>(null)
+  const [guestSearchResults, setGuestSearchResults] = useState<WebSearchPage | null>(null)
   const [forecast, setForecast] = useState<Forecast | null>(null)
   const [calibration, setCalibration] = useState<ForecastCalibration | null>(null)
   const [forecastDeadline, setForecastDeadline] = useState(defaultForecastDeadline)
-  const [input, setInput] = useState('')
+  // Generic starter prompts from public editorial pages never auto-submit.
+  const [input, setInput] = useState(() =>
+    new URLSearchParams(window.location.search).get('idea')?.slice(0, 500) ?? ''
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [authMode, setAuthMode] = useState<AuthMode>('signin')
+  const [authMode, setAuthMode] = useState<AuthMode>('magic')
   const [authOpen, setAuthOpen] = useState(false)
   const [zOpen, setZOpen] = useState(false)
   const [authSent, setAuthSent] = useState(false)
@@ -187,7 +194,10 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const [experienceMode, setExperienceMode] = useState<ExperienceMode>('perceive')
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(() => {
+    const mode = new URLSearchParams(window.location.search).get('mode')
+    return mode === 'discover' || mode === 'perceive' || mode === 'search' || mode === 'forecast' ? mode : 'search'
+  })
   const [portalMode, setPortalMode] = useState<PlasmaMode>('idle')
   const [typingEnergy, setTypingEnergy] = useState(0)
   const [resultDepth, setResultDepth] = useState<'summary' | 'depth'>('summary')
@@ -516,6 +526,29 @@ function App() {
     intentShadowAbort.current = null
     intentShadowGeneration.current += 1
 
+    // Ordinary web SEARCH is the default: no sign-in, Project World or AI job.
+    // A separate, explicitly clicked action may start deeper PERCEPTION work.
+    if (experienceMode === 'search') {
+      setBusy(true)
+      setError('')
+      setNotice('')
+      // Keep the previous clearly labeled results during a repeat search.
+      setPortalMode('charging')
+      try {
+        const nextResults = await fetchGuestWebResults(statement)
+        setGuestSearchResults(nextResults)
+        setPortalMode('idle')
+        // The existing portal compacts into the results toolbar; do not scroll past it.
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      } catch (cause) {
+        setPortalMode('focused')
+        setError(cause instanceof Error ? cause.message : 'Web search is temporarily unavailable.')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+
     const frontDoor = resolveFrontDoorInput(statement)
     if (frontDoor.kind === 'ignore') return
     if (frontDoor.kind === 'conversation') {
@@ -540,8 +573,8 @@ function App() {
     if (!session) {
       savePendingObjective(frontDoor.statement, experienceMode, experienceMode === 'forecast' ? forecastDeadline : undefined)
       setError('')
-      setNotice('Sign in once to continue and keep your work across devices.')
-      setAuthMode('signup')
+      setNotice('Use your email to continue and keep your work across devices.')
+      setAuthMode('magic')
       setPortalMode('auth')
       setAuthOpen(true)
       return
@@ -929,6 +962,7 @@ function App() {
 
   const selectExperienceMode = (nextMode: ExperienceMode) => {
     if (busy || nextMode === experienceMode) return
+    if (nextMode !== 'search') setGuestSearchResults(null)
     if (intentShadowTimer.current) window.clearTimeout(intentShadowTimer.current)
     intentShadowAbort.current?.abort()
     intentShadowAbort.current = null
@@ -943,10 +977,16 @@ function App() {
   return (
     <main className="perception-shell">
       <header className="home-header">
-        <button className="wordmark" type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <button className="wordmark" type="button" onClick={() => { if (!busy && experienceMode === 'search') { setGuestSearchResults(null); setError(''); setPortalMode('idle') }; window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }}>
           <span className="wordmark-mark">P</span>
           <span>PERCEPTION</span>
         </button>
+        <nav className="home-public-nav" aria-label="Explore PERCEPTION">
+          <a href="/possibilities">EXPLORE</a>
+          <a href="/how-it-works">HOW IT WORKS</a>
+          <a href="/about">ABOUT</a>
+          <a href="/test-lab">TEST LAB</a>
+        </nav>
         {session ? (
           <div className="account-actions">
             <button className="quiet-action" type="button" onClick={() => document.getElementById('project-world')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>MY WORK</button>
@@ -958,11 +998,11 @@ function App() {
             <button className="icon-action" type="button" onClick={logout} aria-label="Sign out"><LogOut size={15} /></button>
           </div>
         ) : (
-          <button className="sign-in-link" type="button" onClick={() => { setPortalMode('auth'); setAuthOpen(true) }}>SIGN IN</button>
+          <button className="sign-in-link" type="button" onClick={() => { setAuthMode('magic'); setAuthSent(false); setError(''); setPassword(''); setPortalMode('auth'); setAuthOpen(true) }}>SIGN IN</button>
         )}
       </header>
 
-      <section className={`portal-hero portal-hero--${portalMode} portal-hero--experience-${experienceMode}`}>
+      <section className={`portal-hero portal-hero--${portalMode} portal-hero--experience-${experienceMode}${experienceMode === 'search' && guestSearchResults ? ' portal-hero--search-results' : ''}`}>
         <div className="portal-stage">
           <PlasmaPortal mode={portalMode} experienceMode={experienceMode} energy={typingEnergy} />
           <AmbientFish experienceMode={experienceMode} onSelect={() => setZOpen(true)} />
@@ -970,7 +1010,7 @@ function App() {
           <div className="portal-reflection" aria-hidden="true" />
 
           <div className="hero-content">
-            <p className="hero-kicker">Tell Perception what you want to make real.</p>
+            <p className="hero-kicker">{experienceMode === 'search' ? 'SEARCH THE WEB · RESULTS FIRST · PERCEPTION ANALYSIS OPTIONAL' : 'Tell Perception what you want to make real.'}</p>
             <h1 className="hero-imagination-title">Your imagination. <em>Made possible.</em></h1>
             <p className="hero-belief">We don’t replace human imagination. We give it the power to become reality.</p>
             <p className="hero-support">Perception understands the goal, builds a route, takes approved action, and verifies what actually changed.</p>
@@ -1040,6 +1080,20 @@ function App() {
           </div>
         </div>
       </section>
+
+      {guestSearchResults && experienceMode === 'search' && (
+        <div id="guest-web-results" aria-busy={busy}>
+          <WebSearchResults
+            page={guestSearchResults}
+            onAnalyze={(query) => {
+              selectExperienceMode('perceive')
+              setInput(`Analyze independent sources and competing evidence for: ${query}`)
+              setPortalMode('focused')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
+        </div>
+      )}
 
       {session && latestObjective && world && (
         <aside className="companion-work-rail" aria-label="Your saved Perception work">
@@ -1398,6 +1452,8 @@ function App() {
 
             {error && <p id="auth-feedback" className="auth-error" role="alert">{error}</p>}
             <small>Use the sign-in method linked to your account. A one-time email link also works without a password.</small>
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            <small>Email link sign-in is ready. For password sign-in or account options, choose “Use password or another method.”</small>
           </section>
         </div>
       )}
@@ -1421,7 +1477,7 @@ function App() {
         }}
         onViewWork={() => document.getElementById('project-world')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         onCheckWork={() => { void refreshSavedWork() }}
-        onOpenAccount={() => { setPortalMode('auth'); setAuthOpen(true) }}
+        onOpenAccount={() => { setAuthMode('magic'); setAuthSent(false); setError(''); setPassword(''); setPortalMode('auth'); setAuthOpen(true) }}
       />
 
       <PerceptionVision onStart={(prompt, mode) => {
@@ -1434,6 +1490,16 @@ function App() {
 
       <footer className="home-footer">
         <span>PERCEPTION</span>
+        <nav className="home-site-map" aria-label="PERCEPTION site pages">
+          <a href="/about">ABOUT</a>
+          <a href="/possibilities">POSSIBILITIES</a>
+          <a href="/how-it-works">HOW IT WORKS</a>
+          <a href="/your-work">YOUR WORK</a>
+          <a href="/trust">TRUST</a>
+          <a href="/agents">AGENTS</a>
+          <a href="/test-lab">TEST LAB</a>
+          <a href="/faq">FAQ</a>
+        </nav>
         <p>Workers produce evidence. Perception owns truth. Verified effects update Project World.</p>
       </footer>
     </main>
