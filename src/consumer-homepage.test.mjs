@@ -68,6 +68,12 @@ describe('consumer homepage contract', () => {
     expect(plasmaSource).toContain('webglcontextlost')
     expect(plasmaSource).toContain('webglcontextrestored')
     expect(plasmaSource).toContain('preventDefault()')
+    expect(plasmaSource).toContain('GL_FRAGMENT_PRECISION_HIGH')
+    expect(plasmaSource).toContain('reducedMotion ? 0.0 : (now - animationOrigin) / 1000')
+    const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
+    expect(styles).toContain('.plasma-canvas--lost { opacity: 0; }')
+    expect(styles).toContain('.portal-stage:has(.plasma-canvas--lost) .portal-fallback')
+    expect(styles).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
   it('progressively reveals result depth instead of dumping system internals', () => {
