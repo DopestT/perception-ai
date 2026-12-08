@@ -58,7 +58,11 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
     `
 
     const fragmentSource = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
       uniform vec2 uResolution;
       uniform vec2 uPointer;
       uniform float uTime;
@@ -225,7 +229,8 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
     const authUniform = gl.getUniformLocation(program, 'uAuth')
     const experienceUniform = gl.getUniformLocation(program, 'uExperience')
 
-    let start = performance.now()
+    const animationOrigin = performance.now()
+    let start = animationOrigin
     let px = 0.5
     let py = 0.5
     let tx = 0.5
@@ -281,7 +286,7 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
 
       gl.uniform2f(resolution, canvas.width, canvas.height)
       gl.uniform2f(pointerUniform, px, py)
-      gl.uniform1f(timeUniform, reducedMotion ? 0.0 : now / 1000)
+      gl.uniform1f(timeUniform, reducedMotion ? 0.0 : (now - animationOrigin) / 1000)
       gl.uniform1f(energyUniform, reducedMotion ? 0.06 : smoothEnergy)
       gl.uniform1f(focusUniform, reducedMotion ? 0.0 : smoothFocus)
       gl.uniform1f(submitUniform, reducedMotion ? 0.0 : smoothSubmit)
