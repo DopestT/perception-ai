@@ -1,4 +1,5 @@
 import { evidenceAnswer } from './lib/evidence-answer'
+import { firstObjectiveNotice } from './lib/first-objective-notice'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Clock3, Compass, Eye, EyeOff, KeyRound, LogOut, Mail, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
@@ -313,7 +314,7 @@ function App() {
       setPortalMode('transitioning')
       await delay(620)
       setPortalMode('idle')
-      setNotice('Perception verified the first bounded action and updated Project World.')
+      setNotice(firstObjectiveNotice(result, nextWorld, nextLedgers))
       window.setTimeout(() => document.getElementById('project-world')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
     } catch (cause) {
       setPortalMode('focused')
