@@ -34,3 +34,41 @@ jobs:
           assert outcome["external_integrations_validated"] == [], "No external integrations were exercised"
           print("Recorded baseline confirmed: 4/4, synthetic only, no provider, no exports")
           PY
+
+  isolated-haystack-bm25-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Haystack into isolated GitHub runner
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input "haystack-ai==3.6.0"
+          python -m pip check
+      - name: Test real BM25 retrieval on original synthetic corpus, no provider calls
+        run: |
+          set -euo pipefail
+          python research/perception-stack/preflight.py --haystack-smoke > "$RUNNER_TEMP/perception-haystack-smoke.json"
+          cat "$RUNNER_TEMP/perception-haystack-smoke.json"
+          python - "$RUNNER_TEMP/perception-haystack-smoke.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              report = json.load(f)
+          assert report["contract_tests"] == 4
+          assert report["inventory"]["haystack"]["installed_version"] == "3.6.0"
+          assert report["haystack_smoke"]["ranked_ids"][0] == "rail", "Relevant synthetic document not ranked first"
+          assert report["haystack_smoke"]["metrics"]["recall_at_k"] == 1.0
+          assert report["haystack_smoke"]["metrics"]["ndcg_at_k"] == 1.0
+          assert report["external_integrations_validated"] == ["haystack_synthetic_retrieval"]
+          assert report["production_ready"] is False
+          assert report["trace_export"] is False
+          print("Real Haystack BM25 integration smoke passed; synthetic corpus only")
+          PY
