@@ -124,3 +124,46 @@ jobs:
               assert not result["remote_export"] and not result["server_connected"]
           print("Perception component accepted:", sys.argv[2])
           PY
+
+  integrated-synthetic-stack:
+    needs: [isolated-modular-bundle, isolated-haystack-bm25-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "false"
+      LANGFUSE_TRACING_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Resolve pinned components together in one isolated GitHub runner
+        run: |
+          set -euo pipefail
+          python -m pip install --no-input --no-cache-dir --disable-pip-version-check             -r research/perception-stack/profiles/haystack.txt             -r research/perception-stack/profiles/docling.txt             -r research/perception-stack/profiles/beir.txt             -r research/perception-stack/profiles/langfuse.txt
+          python -m pip check
+      - name: Run genuine connected five-role path on original synthetic corpus
+        run: |
+          set -euo pipefail
+          python research/perception-stack/integrated_smoke.py > "$RUNNER_TEMP/perception-connected-stack.json"
+          cat "$RUNNER_TEMP/perception-connected-stack.json"
+          python - "$RUNNER_TEMP/perception-connected-stack.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              report = json.load(f)
+          assert len(report["stages"]) == 5
+          assert report["top_doc"] == "rail"
+          assert report["ndcg_at_1"] == 1.0
+          assert report["recall_at_1"] == 1.0
+          assert report["claim_label"] == "supported_by_fixture_only"
+          assert report["source_license"] == "original-synthetic"
+          assert report["brave_queries"] == 0
+          assert report["averitec_dataset_used"] is False
+          assert report["beir_official_dataset_used"] is False
+          assert report["langfuse_remote_trace_exported"] is False
+          assert report["production_ready"] is False
+          print("Five-role synthetic integration accepted; no live model or provider")
+          PY
