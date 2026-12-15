@@ -72,3 +72,55 @@ jobs:
           assert report["trace_export"] is False
           print("Real Haystack BM25 integration smoke passed; synthetic corpus only")
           PY
+
+  isolated-modular-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        component: [claims, docling, beir, langfuse]
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "false"
+      LANGFUSE_TRACING_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install only this isolated profile, with no models or datasets
+        if: matrix.component != 'claims'
+        run: |
+          set -euo pipefail
+          python -m pip install --no-input --no-cache-dir --disable-pip-version-check -r "research/perception-stack/profiles/${{ matrix.component }}.txt"
+          python -m pip check
+      - name: Verify component acceptance without remote providers
+        run: |
+          set -euo pipefail
+          python research/perception-stack/stack_bundle.py --component "${{ matrix.component }}" > "$RUNNER_TEMP/perception-component.json"
+          cat "$RUNNER_TEMP/perception-component.json"
+          python - "$RUNNER_TEMP/perception-component.json" "${{ matrix.component }}" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              result = json.load(f)
+          assert result["project"] == "perception"
+          assert result["scope"] == "isolated-development"
+          assert result["production_ready"] is False
+          assert result["brave_calls"] is False
+          if sys.argv[2] == "claims":
+              assert result["averitec_dataset_used"] is False
+              assert result["cases"] == 5
+          elif sys.argv[2] == "docling":
+              assert result["text_preserved"] and not result["pdf_parsing_validated"]
+          elif sys.argv[2] == "beir":
+              assert result["ndcg_at_1"] == result["recall_at_1"] == 1.0
+              assert result["official_beir_dataset_used"] is False
+          elif sys.argv[2] == "langfuse":
+              assert result["sdk_imported"] and not result["tracing_enabled"]
+              assert not result["remote_export"] and not result["server_connected"]
+          print("Perception component accepted:", sys.argv[2])
+          PY
