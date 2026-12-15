@@ -22,6 +22,8 @@ export type WebSearchPage = Readonly<{
   retrievedAt: string
   results: readonly WebSearchLink[]
   status: 'results' | 'empty'
+  /** Present only for clearly labeled, limited Wikipedia preview responses. */
+  provider?: 'wikimedia'
 }>
 
 function safeText(value: unknown, limit: number): string {
