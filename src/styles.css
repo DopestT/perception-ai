@@ -217,6 +217,53 @@ button:disabled { cursor: default; }
   to { transform: translateX(-50%) scaleX(1.05); opacity: .78; }
 }
 
+/* The Sphere principle: offer an actual experience worth watching.
+   This is strictly visual—not an AI job, telemetry stream or hidden status. */
+.portal-watch-toggle {
+  position: absolute;
+  z-index: 15;
+  left: clamp(20px, 4.4vw, 74px);
+  bottom: clamp(20px, 4.5vh, 52px);
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 13px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(171, 222, 255, .27);
+  background: rgba(3, 15, 27, .66);
+  color: #ecf9ff;
+  box-shadow: 0 14px 48px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.07);
+  backdrop-filter: blur(16px);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .15em;
+  cursor: pointer;
+  transition: border-color .25s ease, background-color .25s ease, transform .25s ease;
+}
+.portal-watch-toggle span { color: #82deef; font-size: 15px; letter-spacing: 0; }
+.portal-watch-toggle:hover { border-color: rgba(143, 235, 255, .62); background: rgba(8, 31, 50, .83); transform: translateY(-2px); }
+.portal-watch-toggle:focus-visible { outline: 2px solid #89efff; outline-offset: 4px; }
+.portal-hero--observatory .hero-content {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(.97);
+  transition: opacity .7s ease, transform .7s ease, visibility 0s linear .7s;
+}
+.portal-hero--observatory .plasma-canvas {
+  opacity: 1;
+  filter: brightness(1.12) saturate(1.23) contrast(1.12);
+}
+.portal-hero--observatory::before {
+  background: radial-gradient(ellipse at 50% 50%, rgba(2,6,12,.08), rgba(0,0,0,.56) 100%);
+}
+@media (max-width: 600px) {
+  .portal-watch-toggle { bottom: 16px; left: 16px; padding: 11px 14px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-watch-toggle, .portal-hero--observatory .hero-content { transition: none; }
+}
+
 .hero-content {
   position: relative;
   z-index: 8;
