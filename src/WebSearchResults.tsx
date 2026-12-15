@@ -22,7 +22,7 @@ export function WebSearchResults({ page, onAnalyze }: Props) {
         <h2>Results for <span>{page.query}</span></h2>
         <p className="web-results__time">
           Retrieved {new Date(page.retrievedAt).toLocaleString()} ·
-          Source links are not independently verified claims.
+          Search links are external sources, not independently verified claims.
         </p>
       </header>
 
