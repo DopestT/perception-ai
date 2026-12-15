@@ -282,6 +282,7 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
     let lastFrame = performance.now()
     const sceneStart = lastFrame
     let lastPaint = 0
+    let reducedSnapshot = ''
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const constrained = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 720
     const minFrameInterval = constrained ? 1000 / 30 : 1000 / 45
@@ -321,7 +322,11 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
       raf = requestAnimationFrame(render)
       if (!visible || gl.isContextLost()) return
       if (!reducedMotion && now - lastPaint < minFrameInterval) return
-      if (reducedMotion && lastPaint > 0) return
+      // Accessible static mode must still update when the visitor changes
+      // DISCOVER/SEARCH/PERCEIVE/FORECAST or explicitly starts WATCH THE CORE.
+      const snapshot = `${modeRef.current}:${experienceRef.current}:${Math.round(energyRef.current * 100)}`
+      if (reducedMotion && lastPaint > 0 && snapshot === reducedSnapshot) return
+      reducedSnapshot = snapshot
       resize()
       const dt = Math.min((now - lastFrame) / 1000, 0.05)
       lastFrame = now
