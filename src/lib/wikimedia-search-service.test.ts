@@ -44,7 +44,7 @@ describe('actual Wikipedia source search, no paid Brave calls', () => {
     const [requestUrl, options] = mockedFetch.mock.calls[0]!
     expect(requestUrl).toContain('https://en.wikipedia.org/w/rest.php/v1/search/page')
     expect(requestUrl).toContain('Albert+Einstein')
-    expect(options.headers).toHaveProperty('User-Agent')
+    expect(options?.headers).toHaveProperty('User-Agent')
     expect(JSON.stringify(options)).not.toContain('X-Subscription-Token')
   })
 
