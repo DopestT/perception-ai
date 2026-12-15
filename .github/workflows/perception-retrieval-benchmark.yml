@@ -1,0 +1,169 @@
+name: Perception recorded retrieval benchmark (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'research/perception-stack/**'
+      - '.github/workflows/perception-retrieval-benchmark.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recorded-metric-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay four recorded offline retrieval-metric tests
+        run: |
+          set -euo pipefail
+          python research/perception-stack/preflight.py > "$RUNNER_TEMP/perception-benchmark.json"
+          cat "$RUNNER_TEMP/perception-benchmark.json"
+          python - "$RUNNER_TEMP/perception-benchmark.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              outcome = json.load(f)
+          assert outcome["contract_tests"] == 4, "Recorded test count changed"
+          assert outcome["production_ready"] is False, "Synthetic tests cannot signal production readiness"
+          assert outcome["trace_export"] is False, "No external traces allowed"
+          assert outcome["external_integrations_validated"] == [], "No external integrations were exercised"
+          print("Recorded baseline confirmed: 4/4, synthetic only, no provider, no exports")
+          PY
+
+  isolated-haystack-bm25-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Haystack into isolated GitHub runner
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input "haystack-ai==3.6.0"
+          python -m pip check
+      - name: Test real BM25 retrieval on original synthetic corpus, no provider calls
+        run: |
+          set -euo pipefail
+          python research/perception-stack/preflight.py --haystack-smoke > "$RUNNER_TEMP/perception-haystack-smoke.json"
+          cat "$RUNNER_TEMP/perception-haystack-smoke.json"
+          python - "$RUNNER_TEMP/perception-haystack-smoke.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              report = json.load(f)
+          assert report["contract_tests"] == 4
+          assert report["inventory"]["haystack"]["installed_version"] == "3.6.0"
+          assert report["haystack_smoke"]["ranked_ids"][0] == "rail", "Relevant synthetic document not ranked first"
+          assert report["haystack_smoke"]["metrics"]["recall_at_k"] == 1.0
+          assert report["haystack_smoke"]["metrics"]["ndcg_at_k"] == 1.0
+          assert report["external_integrations_validated"] == ["haystack_synthetic_retrieval"]
+          assert report["production_ready"] is False
+          assert report["trace_export"] is False
+          print("Real Haystack BM25 integration smoke passed; synthetic corpus only")
+          PY
+
+  isolated-modular-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        component: [claims, docling, beir, langfuse]
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "false"
+      LANGFUSE_TRACING_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install only this isolated profile, with no models or datasets
+        if: matrix.component != 'claims'
+        run: |
+          set -euo pipefail
+          python -m pip install --no-input --no-cache-dir --disable-pip-version-check -r "research/perception-stack/profiles/${{ matrix.component }}.txt"
+          python -m pip check
+      - name: Verify component acceptance without remote providers
+        run: |
+          set -euo pipefail
+          python research/perception-stack/stack_bundle.py --component "${{ matrix.component }}" > "$RUNNER_TEMP/perception-component.json"
+          cat "$RUNNER_TEMP/perception-component.json"
+          python - "$RUNNER_TEMP/perception-component.json" "${{ matrix.component }}" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              result = json.load(f)
+          assert result["project"] == "perception"
+          assert result["scope"] == "isolated-development"
+          assert result["production_ready"] is False
+          assert result["brave_calls"] is False
+          if sys.argv[2] == "claims":
+              assert result["averitec_dataset_used"] is False
+              assert result["cases"] == 5
+          elif sys.argv[2] == "docling":
+              assert result["text_preserved"] and not result["pdf_parsing_validated"]
+          elif sys.argv[2] == "beir":
+              assert result["ndcg_at_1"] == result["recall_at_1"] == 1.0
+              assert result["official_beir_dataset_used"] is False
+          elif sys.argv[2] == "langfuse":
+              assert result["sdk_imported"] and not result["tracing_enabled"]
+              assert not result["remote_export"] and not result["server_connected"]
+          print("Perception component accepted:", sys.argv[2])
+          PY
+
+  integrated-synthetic-stack:
+    needs: [isolated-modular-bundle, isolated-haystack-bm25-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HAYSTACK_TELEMETRY_ENABLED: "false"
+      LANGFUSE_TRACING_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Resolve pinned components together in one isolated GitHub runner
+        run: |
+          set -euo pipefail
+          python -m pip install --no-input --no-cache-dir --disable-pip-version-check             -r research/perception-stack/profiles/haystack.txt             -r research/perception-stack/profiles/docling.txt             -r research/perception-stack/profiles/beir.txt             -r research/perception-stack/profiles/langfuse.txt
+          python -m pip check
+      - name: Run genuine connected five-role path on original synthetic corpus
+        run: |
+          set -euo pipefail
+          python research/perception-stack/integrated_smoke.py > "$RUNNER_TEMP/perception-connected-stack.json"
+          cat "$RUNNER_TEMP/perception-connected-stack.json"
+          python - "$RUNNER_TEMP/perception-connected-stack.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              report = json.load(f)
+          assert len(report["stages"]) == 5
+          assert report["top_doc"] == "rail"
+          assert report["ndcg_at_1"] == 1.0
+          assert report["recall_at_1"] == 1.0
+          assert report["claim_label"] == "supported_by_fixture_only"
+          assert report["source_license"] == "original-synthetic"
+          assert report["brave_queries"] == 0
+          assert report["averitec_dataset_used"] is False
+          assert report["beir_official_dataset_used"] is False
+          assert report["langfuse_remote_trace_exported"] is False
+          assert report["production_ready"] is False
+          print("Five-role synthetic integration accepted; no live model or provider")
+          PY
