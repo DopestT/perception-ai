@@ -1,0 +1,36 @@
+name: Perception recorded retrieval benchmark (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'research/perception-stack/**'
+      - '.github/workflows/perception-retrieval-benchmark.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recorded-metric-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay four recorded offline retrieval-metric tests
+        run: |
+          set -euo pipefail
+          python research/perception-stack/preflight.py > "$RUNNER_TEMP/perception-benchmark.json"
+          cat "$RUNNER_TEMP/perception-benchmark.json"
+          python - "$RUNNER_TEMP/perception-benchmark.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              outcome = json.load(f)
+          assert outcome["contract_tests"] == 4, "Recorded test count changed"
+          assert outcome["production_ready"] is False, "Synthetic tests cannot signal production readiness"
+          assert outcome["trace_export"] is False, "No external traces allowed"
+          assert outcome["external_integrations_validated"] == [], "No external integrations were exercised"
+          print("Recorded baseline confirmed: 4/4, synthetic only, no provider, no exports")
+          PY
