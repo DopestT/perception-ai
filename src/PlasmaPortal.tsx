@@ -58,7 +58,11 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
     `
 
     const fragmentSource = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
       uniform vec2 uResolution;
       uniform vec2 uPointer;
       uniform float uTime;
@@ -149,8 +153,19 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
         float ringDist = abs(length(ellipseP) - 0.98);
 
         float turbulence = fbm(warp * 8.0 + t * 0.5);
-        float ringWidth = 0.075 + turbulence * 0.055 + uFocus * 0.012;
-        float ring = 1.0 - smoothstep(ringWidth, ringWidth + 0.055, ringDist);
+        float ringWidth = 0.064 + turbulence * 0.060 + uFocus * 0.012;
+        float ring = 1.0 - smoothstep(ringWidth, ringWidth + 0.067, ringDist);
+
+        // Gently braided, independently advected filaments add layered liquid
+        // depth without a second render pass or any added JS animation loop.
+        float phase = atan(warp.y, warp.x);
+        float orbit = length(ellipseP);
+        float innerTarget = 0.80 + 0.032 * sin(phase * 3.0 + t * 0.43 + n1 * 3.1);
+        float outerTarget = 1.17 + 0.042 * cos(phase * 2.0 - t * 0.27 + n2 * 2.7);
+        float innerFilament = exp(-68.0 * abs(orbit - innerTarget));
+        float outerFilament = exp(-54.0 * abs(orbit - outerTarget));
+        float microglint = pow(max(0.0, sin(phase * 19.0 + n2 * 6.0 - t * 1.2)), 18.0);
+        microglint *= ring * (0.07 + uFocus * 0.06);
 
         float side = smoothstep(-0.16, 0.24, uv.x + (n1 - 0.5) * 0.18);
         float shimmer = 0.52 + 0.48 * sin((uv.x * 5.0 - uv.y * 3.0 + n2 * 4.0) + uTime * 0.35);
@@ -165,10 +180,11 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
 
         float centerVoid = 1.0 - smoothstep(0.2, 0.76, length(vec2(uv.x / 0.9, uv.y / 0.48)));
         float authDim = mix(1.0, 0.58, uAuth);
-        float alpha = (ring * (0.48 + localEnergy * 0.42) + halo + floor) * authDim;
+        float filaments = (innerFilament * 0.15 + outerFilament * 0.23) * (0.7 + turbulence * 0.5);
+        float alpha = (ring * (0.48 + localEnergy * 0.42) + halo + filaments + microglint + floor) * authDim;
         alpha *= 1.0 - centerVoid * 0.24;
-
-        gl_FragColor = vec4(color * (0.52 + localEnergy * 0.45), clamp(alpha, 0.0, 0.82));
+        vec3 glintColor = mix(color, vec3(0.70, 0.95, 1.0), microglint * 1.8);
+        gl_FragColor = vec4(glintColor * (0.59 + localEnergy * 0.46), clamp(alpha, 0.0, 0.88));
       }
     `
 
