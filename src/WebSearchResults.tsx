@@ -34,7 +34,7 @@ export function WebSearchResults({ page, onAnalyze }: Props) {
           </div>
           {page.status === 'empty' ? (
             <div className="web-results__empty" role="status">
-              <strong>No matching sources returned.</strong>
+              <strong>No matching web results were returned.</strong>
               <p>Try a different phrase or a broader query. No substitute links have been generated.</p>
             </div>
           ) : (
@@ -83,7 +83,7 @@ export function WebSearchResults({ page, onAnalyze }: Props) {
               <h3>Look beyond the list.</h3>
               <p>Open a separate analysis workflow to examine claims and supporting evidence.</p>
               <button type="button" onClick={() => onAnalyze(page.query)}>
-                Analyze with PERCEPTION
+                Analyze with PERCEPTION (optional)
               </button>
               <small>Never starts automatically. Additional permissions may be required.</small>
             </div>
