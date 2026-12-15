@@ -39,9 +39,12 @@ export async function fetchGuestWebResults(
     throw new Error('Web search returned an invalid response.')
   }
   // Same output invariant for both server and browser; never display untrusted links.
-  return normalizeWebSearchPage({
+  const page = normalizeWebSearchPage({
     query: normalized,
     retrievedAt: payload.retrievedAt,
     providerHits: payload.results,
   })
+  return payload.provider === 'wikimedia'
+    ? { ...page, provider: 'wikimedia' }
+    : page
 }
