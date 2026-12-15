@@ -16,8 +16,15 @@ export function WebSearchResults({ page, onAnalyze }: Props) {
   return (
     <section className="web-results" aria-label="Web search results">
       <header className="web-results__heading">
-        <p className="web-results__eyebrow">WEB SEARCH</p>
+        <p className="web-results__eyebrow">{page.provider === 'wikimedia' ? 'LIVE WIKIPEDIA PREVIEW' : 'WEB SEARCH'}</p>
         <h2>Results for <span>{page.query}</span></h2>
+        {page.provider === 'wikimedia' && (
+          <p className="web-results__time">
+            Live Wikipedia article search only — not full web search. Links and excerpts
+            are from Wikipedia; content is available under its applicable Creative Commons
+            licenses. Source attribution and license details are on each article.
+          </p>
+        )}
         <p className="web-results__time">
           Retrieved {new Date(page.retrievedAt).toLocaleString()}.
           Search links are external sources, not independently verified claims.
@@ -25,7 +32,7 @@ export function WebSearchResults({ page, onAnalyze }: Props) {
       </header>
       {page.status === 'empty' ? (
         <div className="web-results__empty" role="status">
-          No matching web results were returned. Try a different search.
+          {page.provider === 'wikimedia' ? 'No matching Wikipedia articles were found. Try a different query.' : 'No matching web results were returned. Try a different search.'}
         </div>
       ) : (
         <ol className="web-results__list">
