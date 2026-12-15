@@ -26,7 +26,7 @@ const previewSample = {
 
 describe('actual Wikipedia source search, no paid Brave calls', () => {
   it('uses only Wikimedia REST and returns real provider fields with safe URLs', async () => {
-    const mockedFetch = vi.fn(async () => Response.json(previewSample))
+    const mockedFetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(previewSample))
     const page = await retrieveWikimediaPreview('Albert Einstein', {
       fetcher: mockedFetch as typeof fetch,
       now: () => new Date('2026-12-15T00:00:00.000Z'),
@@ -84,7 +84,7 @@ describe('actual Wikipedia source search, no paid Brave calls', () => {
     vi.stubEnv('PERCEPTION_SEARCH_WIKIMEDIA_PREVIEW_ENABLED', 'true')
     vi.stubEnv('PERCEPTION_SEARCH_PUBLIC_ENABLED', '')
     vi.stubEnv('PERCEPTION_SEARCH_BRAVE_USAGE_RIGHTS_CONFIRMED', '')
-    const provider = vi.fn(async () => Response.json(previewSample))
+    const provider = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(previewSample))
     vi.stubGlobal('fetch', provider)
     const result = await GET(new Request('https://perception-preview.vercel.app/api/search?q=Einstein'))
     expect(result.status).toBe(200)
