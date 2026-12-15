@@ -272,7 +272,12 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
     const authUniform = gl.getUniformLocation(program, 'uAuth')
     const experienceUniform = gl.getUniformLocation(program, 'uExperience')
 
-    let start = performance.now()
+    let lastFrame = performance.now()
+    const sceneStart = lastFrame
+    let lastPaint = 0
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const constrained = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 720
+    const minFrameInterval = constrained ? 1000 / 30 : 1000 / 45
     let px = 0.5
     let py = 0.5
     let tx = 0.5
@@ -294,7 +299,8 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      // Large volumetric shader needs a deliberate mobile GPU pixel budget.
+      const dpr = Math.min(window.devicePixelRatio || 1, constrained ? 1.0 : 1.35)
       const width = Math.max(1, Math.floor(rect.width * dpr))
       const height = Math.max(1, Math.floor(rect.height * dpr))
       if (canvas.width !== width || canvas.height !== height) {
@@ -304,14 +310,15 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
       }
     }
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
     const render = (now: number) => {
       raf = requestAnimationFrame(render)
       if (!visible || gl.isContextLost()) return
+      if (!reducedMotion && now - lastPaint < minFrameInterval) return
+      if (reducedMotion && lastPaint > 0) return
       resize()
-      const dt = Math.min((now - start) / 1000, 0.032)
-      start = now
+      const dt = Math.min((now - lastFrame) / 1000, 0.05)
+      lastFrame = now
+      lastPaint = now
       px = damp(px, tx, dt, 2.4)
       py = damp(py, ty, dt, 2.4)
 
@@ -328,7 +335,9 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
 
       gl.uniform2f(resolution, canvas.width, canvas.height)
       gl.uniform2f(pointerUniform, px, py)
-      gl.uniform1f(timeUniform, reducedMotion ? 0.0 : now / 1000)
+      // Elapsed-from-mount time avoids the mediump precision wobble seen
+      // on some mobile WebGL implementations with long uptime clocks.
+      gl.uniform1f(timeUniform, reducedMotion ? 0.0 : (now - sceneStart) / 1000)
       gl.uniform1f(energyUniform, reducedMotion ? 0.06 : smoothEnergy)
       gl.uniform1f(focusUniform, reducedMotion ? 0.0 : smoothFocus)
       gl.uniform1f(submitUniform, reducedMotion ? 0.0 : smoothSubmit)
