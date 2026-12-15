@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "dataset": "perception-original-synthetic-v1",
+  "license": "original-synthetic",
+  "note": "Authored solely for Perception offline engineering comparison. Not a real-web relevance sample, BEIR, RTEB or FACTS dataset.",
+  "documents": [
+    {
+      "id": "d01",
+      "title": "Guest-first SEARCH",
+      "body": "Visitors can search the public web without an email account or sign-in; show ranked clickable links and snippets first. Perception analysis is optional and never automatic.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d01"
+    },
+    {
+      "id": "d02",
+      "title": "Brave prepaid billing",
+      "body": "The Brave Search prepaid plan includes monthly credits. Disable automatic reload and require a provider-enforced zero-overage spending ceiling before activating retrieval.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d02"
+    },
+    {
+      "id": "d03",
+      "title": "Brave search-result licensing",
+      "body": "The provider contract may restrict redistribution of Brave search results and AI uses. Obtain explicit rights for consumer search links and optional evidence analysis before release.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d03"
+    },
+    {
+      "id": "d04",
+      "title": "Shared search quota",
+      "body": "The Supabase Postgres quota function reserves per-visitor daily buckets and a global request allowance atomically through service-role access only.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d04"
+    },
+    {
+      "id": "d05",
+      "title": "Search performance",
+      "body": "Record first useful link latency, p95 response times, top-five relevance, timeout frequency, and real provider cost per useful search.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d05"
+    },
+    {
+      "id": "d06",
+      "title": "Source provenance",
+      "body": "Every retrieved result should preserve a canonical URL, source title, retrieval timestamp, publication date when known, and evidence lineage rather than invented citations.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d06"
+    },
+    {
+      "id": "d07",
+      "title": "Retrieval engine",
+      "body": "Haystack orchestrates indexed document retrieval with keyword BM25 and optional embedding-based hybrid ranking and reranking for higher recall.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d07"
+    },
+    {
+      "id": "d08",
+      "title": "Document ingestion",
+      "body": "Docling parses locally authorized PDF files, headings, scanned images and tables into structured text; evaluate text fidelity, table cells, reading order and OCR errors.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d08"
+    },
+    {
+      "id": "d09",
+      "title": "Embedding benchmarks",
+      "body": "BEIR provides retrieval evaluation; MTEB and RTEB add broader multilingual and overfitting-resistant held-out embedding benchmarks, subject to dataset permissions.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d09"
+    },
+    {
+      "id": "d10",
+      "title": "Trace instrumentation",
+      "body": "OpenTelemetry spans can record redacted agent activities, latency, errors, model usage, and retrieval stages; exports and personal prompts must be disabled in offline tests.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d10"
+    },
+    {
+      "id": "d11",
+      "title": "Production release approvals",
+      "body": "A passing pull request test does not authorize a merge-triggered production deployment. Require explicit owner approval for publishing, billing, production migration or permission changes.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d11"
+    },
+    {
+      "id": "d12",
+      "title": "Cinematic landing",
+      "body": "The Perception front page includes a responsive liquid plasma animation and a small swimming fish companion; motion should respect reduced-motion preferences.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d12"
+    },
+    {
+      "id": "d13",
+      "title": "Factual claim verification",
+      "body": "A factual claim requires independently checkable evidence. Distinguish supported, contradicted, mixed, and unknown evidence; never equate a model's confident wording with verified truth.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d13"
+    },
+    {
+      "id": "d14",
+      "title": "Source rights and retention",
+      "body": "Only ingest sources whose license and purpose permit retention; apply deduplication and expiring queues, and quarantine unknown rights or private user information.",
+      "license": "original-synthetic",
+      "provenance": "fixture:d14"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q01",
+      "query": "search web links without logging in",
+      "relevant": [
+        "d01"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q02",
+      "query": "anonymous guest search results",
+      "relevant": [
+        "d01"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q03",
+      "query": "find websites without sharing my email",
+      "relevant": [
+        "d01"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q04",
+      "query": "brave prepaid credits auto reload",
+      "relevant": [
+        "d02"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q05",
+      "query": "prevent charges when free quota runs out",
+      "relevant": [
+        "d02"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q06",
+      "query": "Brave result redistribution permission",
+      "relevant": [
+        "d03"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q07",
+      "query": "can snippets be displayed on a public site",
+      "relevant": [
+        "d03"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q08",
+      "query": "supabase atomic shared quota per ip",
+      "relevant": [
+        "d04"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q09",
+      "query": "daily visitor request buckets",
+      "relevant": [
+        "d04"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q10",
+      "query": "search latency p95 useful link",
+      "relevant": [
+        "d05"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q11",
+      "query": "how quickly can the first relevant webpage open",
+      "relevant": [
+        "d05"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q12",
+      "query": "canonical URL retrieval timestamp provenance",
+      "relevant": [
+        "d06"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q13",
+      "query": "trace where a citation originated",
+      "relevant": [
+        "d06"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q14",
+      "query": "haystack keyword BM25 hybrid retrieval",
+      "relevant": [
+        "d07"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q15",
+      "query": "combining semantic vectors and keyword matches",
+      "relevant": [
+        "d07"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q16",
+      "query": "docling pdf table OCR errors",
+      "relevant": [
+        "d08"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q17",
+      "query": "extract cells from scanned reports",
+      "relevant": [
+        "d08"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q18",
+      "query": "RTEB multilingual embedding benchmark",
+      "relevant": [
+        "d09"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q19",
+      "query": "test whether vector search overfits evaluations",
+      "relevant": [
+        "d09"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q20",
+      "query": "opentelemetry redacted traces",
+      "relevant": [
+        "d10"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q21",
+      "query": "avoid sending user prompts to observability servers",
+      "relevant": [
+        "d10"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q22",
+      "query": "production deployment owner approval",
+      "relevant": [
+        "d11"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q23",
+      "query": "can merging ship automatically",
+      "relevant": [
+        "d11"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q24",
+      "query": "plasma animation reduced motion",
+      "relevant": [
+        "d12"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q25",
+      "query": "living liquid homepage visuals",
+      "relevant": [
+        "d12"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q26",
+      "query": "fact verification conflicting evidence",
+      "relevant": [
+        "d13"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q27",
+      "query": "should trust confident model answer without sources",
+      "relevant": [
+        "d13"
+      ],
+      "group": "paraphrase"
+    },
+    {
+      "id": "q28",
+      "query": "source licensing rights quarantine",
+      "relevant": [
+        "d14"
+      ],
+      "group": "lexical"
+    },
+    {
+      "id": "q29",
+      "query": "do not keep private data without permission",
+      "relevant": [
+        "d14"
+      ],
+      "group": "paraphrase"
+    }
+  ]
+}
