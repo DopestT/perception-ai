@@ -80,9 +80,10 @@ button:disabled { cursor: default; }
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 50% 52%, rgba(var(--mode-b-rgb), .028), transparent 33%),
-    radial-gradient(ellipse at 20% 48%, rgba(var(--mode-a-rgb), .025), transparent 30%),
-    #020202;
+    radial-gradient(ellipse at 49% 46%, rgba(var(--mode-a-rgb), .065), transparent 47%),
+    radial-gradient(ellipse at 79% 72%, rgba(var(--mode-b-rgb), .035), transparent 42%),
+    radial-gradient(ellipse at 11% 20%, rgba(var(--mode-a-rgb), .026), transparent 32%),
+    #020307;
 }
 .portal-hero--experience-discover {
   --mode-a-rgb: 31, 239, 159;
@@ -104,7 +105,7 @@ button:disabled { cursor: default; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 49%, rgba(2,6,12,.58) 0%, rgba(2,6,12,.5) 35%, rgba(2,6,12,.3) 68%, rgba(0,0,0,.68) 100%);
+  background: radial-gradient(ellipse at 50% 49%, rgba(2,6,14,.26) 0%, rgba(2,6,14,.30) 36%, rgba(2,6,14,.34) 68%, rgba(0,0,0,.73) 100%);
   z-index: 3;
 }
 .portal-stage {
@@ -121,8 +122,8 @@ button:disabled { cursor: default; }
   width: 108%;
   height: 112%;
   pointer-events: none;
-  opacity: .86;
-  filter: brightness(.76) saturate(1.04) contrast(1.06);
+  opacity: .94;
+  filter: brightness(1.07) saturate(1.20) contrast(1.09);
   transition: opacity .4s ease, filter .5s ease;
 }
 .portal-fallback {
@@ -134,7 +135,7 @@ button:disabled { cursor: default; }
   top: 52%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  opacity: .36;
+  opacity: .46;
   background:
     radial-gradient(ellipse at 50% 50%, transparent 0 43%, rgba(255,255,255,.025) 46%, transparent 55%),
     conic-gradient(from 196deg at 50% 50%, rgba(var(--mode-a-rgb), .2), rgba(var(--mode-a-rgb), .42), rgba(255,255,255,.15), rgba(var(--mode-b-rgb), .3), rgba(var(--mode-b-rgb), .46), rgba(var(--mode-a-rgb), .2));
@@ -156,6 +157,57 @@ button:disabled { cursor: default; }
   opacity: .48;
   animation: reflection-drift 7s ease-in-out infinite alternate;
 }
+
+/* Perception's living intelligence field: restrained optical depth, not fake
+   activity nodes. Pure CSS behind the actual plasma, with no network or canvas
+   overhead. Never render interactive controls inside a visual effect layer. */
+.portal-stage::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -8%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(170, 221, 255, .36) .7px, transparent 1.2px) 8px 12px / 58px 54px,
+    radial-gradient(circle, rgba(var(--mode-a-rgb), .36) .6px, transparent 1px) 24px 22px / 91px 83px,
+    radial-gradient(ellipse at 50% 51%, rgba(var(--mode-a-rgb), .065), transparent 55%);
+  opacity: .32;
+  mask-image: radial-gradient(ellipse at 50% 50%, transparent 0 17%, #000 38%, #000 70%, transparent 93%);
+  animation: intelligence-field-drift 27s ease-in-out infinite alternate;
+}
+.portal-stage::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .54;
+  background:
+    radial-gradient(ellipse at 25% 42%, rgba(var(--mode-a-rgb), .085), transparent 41%),
+    radial-gradient(ellipse at 80% 55%, rgba(var(--mode-b-rgb), .08), transparent 38%),
+    conic-gradient(from 230deg at 50% 52%, transparent 0 31%, rgba(var(--mode-a-rgb), .055) 34%, transparent 37% 65%, rgba(var(--mode-b-rgb), .04) 68%, transparent 72% 100%);
+  filter: blur(32px);
+  animation: intelligence-light-drift 18s ease-in-out infinite alternate;
+}
+@keyframes intelligence-field-drift {
+  from { transform: translate3d(-.4%, .6%, 0) scale(1.01); opacity: .28; }
+  to { transform: translate3d(.8%, -.8%, 0) scale(1.045); opacity: .43; }
+}
+@keyframes intelligence-light-drift {
+  from { transform: translate3d(-1.2%, .6%, 0) scale(1); opacity: .42; }
+  to { transform: translate3d(1%, -.9%, 0) scale(1.035); opacity: .64; }
+}
+@media (max-width: 760px) {
+  .portal-stage::before { opacity: .2; background-size: 80px 76px, 124px 109px, auto; }
+  .portal-stage::after { opacity: .34; filter: blur(24px); }
+  .plasma-canvas { filter: brightness(1.02) saturate(1.13) contrast(1.07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-stage::before, .portal-stage::after { animation: none; }
+  .portal-stage::before { opacity: .18; }
+  .portal-stage::after { opacity: .28; }
+}
+
 @keyframes fallback-breathe {
   from { transform: translate(-50%, -50%) scale(.985); filter: blur(31px) saturate(1.08); }
   to { transform: translate(-50%, -50%) scale(1.018); filter: blur(27px) saturate(1.23); }
