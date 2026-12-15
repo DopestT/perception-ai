@@ -1,4 +1,5 @@
 import { GuestSearchFailure, retrieveGuestWebSearch } from '../src/lib/guest-web-search-service.js'
+import { retrieveWikimediaPreview } from '../src/lib/wikimedia-search-service.js'
 
 // Vercel Node Function; no secrets or server keys are ever included in Vite output.
 declare const process: { env: Record<string, string | undefined> }
@@ -63,6 +64,26 @@ export async function GET(request: Request): Promise<Response> {
   }
   // Guest link lookup is a different feature from Project World / AI routing.
   // No session, JWT, browser credential, external context or model call here.
+  // Explicit preview-only, free-knowledge live results. This must never be
+  // mistaken for general web search or used to bypass Brave contract gates.
+  // Require both Vercel's Preview environment AND a separately scoped flag.
+  if (process.env.VERCEL_ENV === 'preview' &&
+      process.env.PERCEPTION_SEARCH_WIKIMEDIA_PREVIEW_ENABLED === 'true') {
+    try {
+      const result = await retrieveWikimediaPreview(url.searchParams.get('q'), {
+        fetcher: fetch,
+        now: () => new Date(),
+        timeoutMs: 4500,
+      })
+      return json({ ...result, provider: 'wikimedia' }, 200)
+    } catch (error) {
+      if (error instanceof GuestSearchFailure) {
+        return json({ error: error.code, message: error.message }, error.httpStatus)
+      }
+      return json({ error: 'upstream_unavailable', message: 'Wikipedia search could not be completed.' }, 502)
+    }
+  }
+
   if (process.env.PERCEPTION_SEARCH_PUBLIC_ENABLED !== 'true' ||
       process.env.PERCEPTION_SEARCH_BRAVE_USAGE_RIGHTS_CONFIRMED !== 'true') {
     // Provider terms must explicitly permit the intended public-search use.
