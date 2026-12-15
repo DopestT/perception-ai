@@ -146,7 +146,7 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
         float radiusPulse = 1.0 + .021 * sin(t * .24) + energy * .036;
         // The complete silhouette must fit on a wide screen. A barely visible
         // giant texture would defeat the purpose of a monumental focal object.
-        vec2 form = vec2(p.x / (.63 * radiusPulse), p.y / (.40 * radiusPulse));
+        vec2 form = p / (.46 * radiusPulse);
         float r = length(form);
         float theta = atan(form.y, form.x);
         float depth = sqrt(max(0.0, 1.0 - min(1.0, r * r)));
@@ -186,19 +186,24 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
         // while the animated material remains fully dimensional at its edges.
         float iris = 1.0 - smoothstep(.06, .78, r);
         float innerLens = exp(-7.0 * r * r);
-        float darkCore = .42 + .58 * smoothstep(.06, .72, r);
+        float darkCore = .14 + .86 * smoothstep(.10, .77, r);
         vec3 surface = material * (.30 + .57 * diffuse + .38 * fresnel);
         surface += material * (luminousVeins * .63 + filament * .22 + specular * .37);
         surface += mix(vec3(.025,.06,.10), material, .24) * innerLens * .21;
         surface *= darkCore;
-        surface += vec3(.35,.78,1.0) * fineRim * .28;
+        float irisRadius = .52 + .028 * sin(t * .17);
+        float irisTrace = exp(-82.0 * abs(r - irisRadius));
+        float crystalline = pow(.5 + .5 * sin(theta * 23.0 - t * .46 + n2 * 6.0), 14.0)
+                         * smoothstep(.45, .76, r) * (1.0 - smoothstep(.90, 1.0, r));
+        surface += vec3(.37,.82,1.0) * (fineRim * .33 + irisTrace * (.05 + reveal * .29));
+        surface += vec3(1.0,.42,.20) * crystalline * reveal * .11;
 
         // Two independently tilted rings make the core feel architectural,
         // not like a flat stock gradient. Rear arcs are visually occluded.
         vec2 orbit1 = rotate2(.27) * uv;
         vec2 orbit2 = rotate2(-.39) * uv;
-        float orbitA = abs(length(orbit1 / vec2(.80, .32)) - 1.0);
-        float orbitB = abs(length(orbit2 / vec2(.77, .40)) - 1.0);
+        float orbitA = abs(length(orbit1 / vec2(.65, .31)) - 1.0);
+        float orbitB = abs(length(orbit2 / vec2(.64, .36)) - 1.0);
         float backMask = mix(1.0, .16, body * smoothstep(.05, .28, uv.y));
         float orbitalGlow = (exp(-155.0 * orbitA) * (.32 + .27 * sin(theta * 8.0 - t * .35))
                            + exp(-135.0 * orbitB) * (.22 + .17 * cos(theta * 5.0 + t * .26)))
