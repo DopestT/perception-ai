@@ -201,7 +201,8 @@ function App() {
   })
   const [portalMode, setPortalMode] = useState<PlasmaMode>('idle')
   const [typingEnergy, setTypingEnergy] = useState(0)
-  const [spectacleMode, setSpectacleMode] = useState(false)
+  const [spectacleMode, setSpectacleMode] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('watch') === '1')
   const [resultDepth, setResultDepth] = useState<'summary' | 'depth'>('summary')
   const [showEvidence, setShowEvidence] = useState(false)
   const [showSystem, setShowSystem] = useState(false)
@@ -529,6 +530,17 @@ function App() {
     }
     window.addEventListener('keydown', onEscape)
     return () => window.removeEventListener('keydown', onEscape)
+  }, [spectacleMode])
+
+  // A direct link to the visual makes Perception's signature effect shareable.
+  // Preserve auth=return, existing search parameters, and hash fragments.
+  useEffect(() => {
+    const nextUrl = new URL(window.location.href)
+    if (spectacleMode) nextUrl.searchParams.set('watch', '1')
+    else nextUrl.searchParams.delete('watch')
+    if (nextUrl.href !== window.location.href) {
+      window.history.replaceState(window.history.state, '', nextUrl.href)
+    }
   }, [spectacleMode])
 
   const submit = async (event: FormEvent) => {
