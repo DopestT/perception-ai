@@ -144,7 +144,9 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
         vec2 attract = vec2(-delta.y, delta.x) * curl;
         vec2 p = uv + attract;
         float radiusPulse = 1.0 + .021 * sin(t * .24) + energy * .036;
-        vec2 form = vec2(p.x / (1.02 * radiusPulse), p.y / (.79 * radiusPulse));
+        // The complete silhouette must fit on a wide screen. A barely visible
+        // giant texture would defeat the purpose of a monumental focal object.
+        vec2 form = vec2(p.x / (.63 * radiusPulse), p.y / (.40 * radiusPulse));
         float r = length(form);
         float theta = atan(form.y, form.x);
         float depth = sqrt(max(0.0, 1.0 - min(1.0, r * r)));
@@ -158,10 +160,10 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
         float n2 = fbm(rotate2(.68) * flow * 6.2 + vec2(-t * .072, t * .085));
         float weather = (n1 - .48) * .095 + (n2 - .48) * .035;
         float edge = r - (1.0 + weather * (0.65 + reveal * .5));
-        float body = 1.0 - smoothstep(.93, 1.055, edge + .95);
+        float body = 1.0 - smoothstep(-.035, .045, edge);
         // Signed edge at r ~= 1.0: sculpted bright terminator and glass lens.
-        float rim = exp(-24.0 * abs(edge));
-        float fineRim = exp(-96.0 * abs(edge - .012));
+        float rim = exp(-30.0 * abs(edge));
+        float fineRim = exp(-105.0 * abs(edge - .012));
 
         float swirl = theta * 19.0 + 8.0 * n1 - 6.0 * n2 + t * .25;
         float luminousVeins = pow(.5 + .5 * sin(swirl), 7.0);
@@ -195,13 +197,13 @@ export function PlasmaPortal({ mode, experienceMode, energy = 0 }: { mode: Plasm
         // not like a flat stock gradient. Rear arcs are visually occluded.
         vec2 orbit1 = rotate2(.27) * uv;
         vec2 orbit2 = rotate2(-.39) * uv;
-        float orbitA = abs(length(orbit1 / vec2(1.27, .62)) - 1.0);
-        float orbitB = abs(length(orbit2 / vec2(1.17, .73)) - 1.0);
+        float orbitA = abs(length(orbit1 / vec2(.80, .32)) - 1.0);
+        float orbitB = abs(length(orbit2 / vec2(.77, .40)) - 1.0);
         float backMask = mix(1.0, .16, body * smoothstep(.05, .28, uv.y));
         float orbitalGlow = (exp(-155.0 * orbitA) * (.32 + .27 * sin(theta * 8.0 - t * .35))
                            + exp(-135.0 * orbitB) * (.22 + .17 * cos(theta * 5.0 + t * .26)))
                            * backMask;
-        float atmosphere = exp(-7.0 * abs(edge)) * (.13 + .18 * reveal);
+        float atmosphere = exp(-8.0 * abs(edge)) * (.19 + .18 * reveal);
         float starDust = pow(noise(uv * 170.0), 23.0) * .13;
         starDust *= (1.0 - smoothstep(.55, 1.65, length(uv)));
 
